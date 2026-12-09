@@ -109,6 +109,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
     local panel = {
         name = name or "PukeyInGameMenu",
         title = panelTitle,
+        headerButton = cfg.headerButton, -- 可选右上角按钮: { label = "设置", onClick = fn }
         posX = cfg.x or 42,
         posY = cfg.y or 36,
         width = cfg.width or 430,
@@ -118,6 +119,8 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
         widget = nil,
         tree = nil,
         contentBox = nil,
+        titleText = nil,
+        headerBtnText = nil,
         visible = false,
         buttons = {},
         fontObj = nil,
@@ -134,6 +137,8 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
         panel.widget = nil
         panel.tree = nil
         panel.contentBox = nil
+        panel.titleText = nil
+        panel.headerBtnText = nil
         panel.buttons = {}
         panel.fontObj = nil
         panel.textures = {}
@@ -463,15 +468,64 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
             frameBorder:AddChild(rootVBox)
             self.contentBox = rootVBox
 
-            -- 顶部标题条（支持各模组自定义标题）
+            -- 顶部标题栏（标题 + 可选右上角按钮）
+            local hdrRow = new_widget("/Script/UMG.HorizontalBox", self.name .. "_HdrRow")
             local hdrTxt = new_widget("/Script/UMG.TextBlock", self.name .. "_HdrTxt")
             apply_text_style(hdrTxt, self.title, 13, UI.Colors.NeonRose, self.fontObj)
-            local hdrSlot = rootVBox:AddChildToVerticalBox(hdrTxt)
-            if Conn.IsValid(hdrSlot) then
-                pcall(function()
-                    hdrSlot:SetHorizontalAlignment(2)
-                    hdrSlot:SetPadding({ Left = 0, Top = 2, Right = 0, Bottom = 8 })
-                end)
+            self.titleText = hdrTxt
+
+            if hdrRow then
+                local tSlot = hdrRow:AddChildToHorizontalBox(hdrTxt)
+                if Conn.IsValid(tSlot) then
+                    pcall(function()
+                        tSlot:SetSize({ Value = 1.0, SizeRule = 1 }) -- Fill
+                        tSlot:SetVerticalAlignment(2) -- Center
+                        tSlot:SetPadding({ Left = 4, Top = 0, Right = 6, Bottom = 0 })
+                    end)
+                end
+
+                if self.headerButton and type(self.headerButton) == "table" then
+                    local hBtn = new_widget("/Script/UMG.Button", self.name .. "_HdrBtn")
+                    local hBg  = new_widget("/Script/UMG.Border", self.name .. "_HdrBtnBg")
+                    local hTb  = new_widget("/Script/UMG.TextBlock", self.name .. "_HdrBtnTxt")
+                    if hBtn and hBg and hTb then
+                        local btnLabel = type(self.headerButton.label) == "function"
+                            and self.headerButton.label()
+                            or (self.headerButton.label or "设置")
+                        apply_text_style(hTb, btnLabel, 10, UI.Colors.TextLight, self.fontObj)
+                        self.headerBtnText = hTb
+                        pcall(function()
+                            hBtn:SetBackgroundColor(UI.Colors.Transparent)
+                            hBg:SetPadding({ Left = 10, Top = 4, Right = 10, Bottom = 4 })
+                            hBg:SetHorizontalAlignment(2)
+                            hBg:SetVerticalAlignment(2)
+                            apply_border_tex(hBg, self.textures.btnOutline, UI.Colors.CardBg)
+                            hBg:AddChild(hTb)
+                            hBtn:AddChild(hBg)
+                        end)
+                        local bSlot = hdrRow:AddChildToHorizontalBox(hBtn)
+                        if Conn.IsValid(bSlot) then
+                            pcall(function() bSlot:SetVerticalAlignment(2) end)
+                        end
+                        table.insert(self.buttons, {
+                            btn = hBtn,
+                            bg = hBg,
+                            tb = hTb,
+                            onClick = self.headerButton.onClick,
+                            wasPressed = false,
+                            wasHovered = false,
+                            active = false,
+                            style = "outline",
+                        })
+                    end
+                end
+
+                local hdrSlot = rootVBox:AddChildToVerticalBox(hdrRow)
+                if Conn.IsValid(hdrSlot) then
+                    pcall(function()
+                        hdrSlot:SetPadding({ Left = 0, Top = 2, Right = 0, Bottom = 8 })
+                    end)
+                end
             end
 
             if self.buildCallback then
@@ -565,6 +619,32 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
             if self:IsAlive() then
                 pcall(function() self.widget:SetVisibility(1) end)
             end
+        end
+        return true
+    end
+
+    function panel:SetTitle(newTitle)
+        self.title = tostring(newTitle or self.title)
+        if self:IsAlive() and Conn.IsValid(self.titleText) then
+            pcall(function() self.titleText:SetText(FText(self.title)) end)
+        end
+    end
+
+    function panel:SetHeaderButtonLabel(newLabel)
+        if self:IsAlive() and Conn.IsValid(self.headerBtnText) then
+            pcall(function() self.headerBtnText:SetText(FText(tostring(newLabel))) end)
+        end
+    end
+
+    --- 销毁并立即重建当前界面（用于切换页面、实时切换中英文等场景）
+    function panel:Rebuild()
+        local wasVisible = self.visible
+        if self:IsAlive() and Conn.IsValid(self.widget) then
+            pcall(function() self.widget:RemoveFromParent() end)
+        end
+        reset_refs()
+        if wasVisible then
+            return self:SetVisible(true)
         end
         return true
     end
