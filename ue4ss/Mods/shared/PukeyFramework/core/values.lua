@@ -3,6 +3,48 @@ local Log  = require("PukeyFramework.core.log")
 
 local Values = {}
 local active_locks = {}
+local tick_callbacks = {}
+local scheduler_started = false
+local scheduler_busy = false
+
+--- 启动当前 Lua 状态唯一的单线程定时调度器（供 Values.Lock 与 UI 共享，彻底杜绝多 LoopAsync 抢占 Lua 栈）
+function Values.EnsureScheduler()
+    if scheduler_started then return end
+    scheduler_started = true
+
+    LoopAsync(100, function()
+        local needWork = Values.HasLocks() or next(tick_callbacks) ~= nil
+        if needWork and not scheduler_busy then
+            scheduler_busy = true
+            ExecuteInGameThread(function()
+                local ok, err = pcall(function()
+                    Values.TickLocks()
+                    for id, fn in pairs(tick_callbacks) do
+                        local cOk, cErr = pcall(fn)
+                        if not cOk then
+                            Log.Error("Scheduler:" .. tostring(id), tostring(cErr))
+                        end
+                    end
+                end)
+                if not ok then
+                    Log.Error("Values:Scheduler", tostring(err))
+                end
+                scheduler_busy = false
+            end)
+        end
+        return false
+    end)
+end
+
+--- 注册自定义单线程周期回调（例如 UI 面板轮询）
+function Values.RegisterTick(id, fn)
+    tick_callbacks[id] = fn
+    Values.EnsureScheduler()
+end
+
+function Values.UnregisterTick(id)
+    tick_callbacks[id] = nil
+end
 
 --- 安全读取属性（过滤 UE4SS 返回的无效 UObject 占位符）
 function Values.Get(obj, propName)
@@ -56,7 +98,7 @@ function Values.SetFirstProp(obj, candidates, value)
     return false, nil
 end
 
---- 注册数值锁定（不再为每个锁单独创建 LoopAsync，统一由单线程 TickLocks 调度，彻底杜绝 UE4SS Lua 栈并发崩溃）
+--- 注册数值锁定（无 UI 的纯后台模组亦可直接使用，自动由统一单线程调度器驱动）
 function Values.Lock(id, intervalMs, applyFn)
     active_locks[id] = {
         enabled = true,
@@ -64,10 +106,10 @@ function Values.Lock(id, intervalMs, applyFn)
         lastRun = 0,
         applyFn = applyFn,
     }
+    Values.EnsureScheduler()
     Log.Info("Values", "Registered lock: " .. id)
 end
 
---- 解除数值锁定
 function Values.Unlock(id)
     if active_locks[id] then
         active_locks[id].enabled = false
@@ -87,7 +129,6 @@ function Values.HasLocks()
     return false
 end
 
---- 在游戏线程中顺序执行所有到期的数值锁
 function Values.TickLocks()
     local now = os.clock()
     for id, st in pairs(active_locks) do

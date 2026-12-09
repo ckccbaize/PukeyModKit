@@ -83,6 +83,15 @@ function Hooks.InGameThread(fn)
     end)
 end
 
+function Hooks.Unregister(name)
+    local entry = registered_hooks[name]
+    if not entry then return false end
+    pcall(UnregisterHook, entry.path, entry.preId, entry.postId)
+    registered_hooks[name] = nil
+    Log.Info("Hooks", "Unregistered: " .. tostring(name))
+    return true
+end
+
 function Hooks.List()
     return registered_hooks
 end

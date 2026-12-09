@@ -26,8 +26,9 @@ end
 
 -- 生命周期挂钩：地图加载 & GameState 就绪
 PF.Hooks.OnMapLoaded(function(engine, worldName)
-    PF.Log.Info("Lifecycle", "Map loaded: " .. tostring(worldName))
-    PF.Gameplay.Emit("OnMapLoaded", worldName)
+    local wName = PF.Conn.Unwrap(worldName)
+    PF.Log.Info("Lifecycle", "Map loaded: " .. tostring(wName))
+    PF.Gameplay.Emit("OnMapLoaded", wName)
     ExecuteWithDelay(1500, function()
         ExecuteInGameThread(function()
             apply_assets()

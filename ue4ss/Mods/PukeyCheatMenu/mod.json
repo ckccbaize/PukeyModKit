@@ -1,0 +1,16 @@
+{
+  "name": "PukeyCheatMenu",
+  "version": "0.5.0",
+  "unofficial": true,
+  "game": "PUKEY GODDESS SHOT TRICK (UE 5.8 / /Script/Bacchus)",
+  "requires": "PukeyModFramework >= 0.5.0",
+  "description": "Unofficial fan-made in-game Gothic cheat menu built on PukeyFramework.",
+  "hotkeys": {
+    "F1": "Toggle in-game cheat menu",
+    "F2": "Reveal all glasses on board (left-to-right)",
+    "F3": "Toggle player alcohol zero lock",
+    "F4": "Cycle game speed (1.0x/2.0x/3.0x/0.5x)",
+    "F5": "Add 100 Coins & unseal all tricks",
+    "F6": "Instant bust bartender"
+  }
+}

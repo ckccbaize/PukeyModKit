@@ -97,9 +97,23 @@ local function apply_border_tex(border, tex, fallbackColor)
 end
 
 --- 创建原生游戏内哥特画框风格 UMG 面板（带倾斜角、起始页同款按钮风格、跨地图防崩溃）
-function UI.CreateInGamePanel(name, buildCallback)
+--- @param name string 面板唯一标识
+--- @param buildCallback function(panel) 控件构建回调
+--- @param opts table|string|nil 可选配置：{ title, x, y, width, height, angle } 或直接传标题字符串
+function UI.CreateInGamePanel(name, buildCallback, opts)
+    local cfg = type(opts) == "table" and opts or {}
+    local panelTitle = (type(opts) == "string" and opts)
+        or cfg.title
+        or ((name or "PukeyMod") .. " (非官方 / Unofficial)")
+
     local panel = {
         name = name or "PukeyInGameMenu",
+        title = panelTitle,
+        posX = cfg.x or 42,
+        posY = cfg.y or 36,
+        width = cfg.width or 430,
+        height = cfg.height or 590,
+        angle = cfg.angle ~= nil and cfg.angle or -2.2,
         worldAddr = 0,
         widget = nil,
         tree = nil,
@@ -110,7 +124,6 @@ function UI.CreateInGamePanel(name, buildCallback)
         textures = {},
         buildCallback = buildCallback,
         onTick = nil,
-        tickBusy = false,
         loopStarted = false,
         tickCount = 0,
     }
@@ -433,16 +446,16 @@ function UI.CreateInGamePanel(name, buildCallback)
                 end
             end
 
-            -- 起始页面同款暗银雕花哥特画框 + 优雅倾斜角 (-2.2°)
+            -- 起始页面同款暗银雕花哥特画框 + 优雅倾斜角
             local frameBorder = new_widget("/Script/UMG.Border", self.name .. "_GothicFrame")
             apply_border_tex(frameBorder, self.textures.frame, UI.Colors.VelvetBg)
             frameBorder:SetPadding({ Left = 34, Top = 36, Right = 34, Bottom = 34 })
-            frameBorder:SetRenderTransformAngle(-2.2)
+            frameBorder:SetRenderTransformAngle(self.angle)
 
             local cSlot = canvas:AddChildToCanvas(frameBorder)
             if Conn.IsValid(cSlot) then
-                cSlot:SetPosition({ X = 42, Y = 36 })
-                cSlot:SetSize({ X = 430, Y = 590 })
+                cSlot:SetPosition({ X = self.posX, Y = self.posY })
+                cSlot:SetSize({ X = self.width, Y = self.height })
                 cSlot:SetAutoSize(true)
             end
 
@@ -450,9 +463,9 @@ function UI.CreateInGamePanel(name, buildCallback)
             frameBorder:AddChild(rootVBox)
             self.contentBox = rootVBox
 
-            -- 顶部标题条
+            -- 顶部标题条（支持各模组自定义标题）
             local hdrTxt = new_widget("/Script/UMG.TextBlock", self.name .. "_HdrTxt")
-            apply_text_style(hdrTxt, "酒鬼女神作弊菜单", 13, UI.Colors.NeonRose, self.fontObj)
+            apply_text_style(hdrTxt, self.title, 13, UI.Colors.NeonRose, self.fontObj)
             local hdrSlot = rootVBox:AddChildToVerticalBox(hdrTxt)
             if Conn.IsValid(hdrSlot) then
                 pcall(function()
@@ -507,47 +520,30 @@ function UI.CreateInGamePanel(name, buildCallback)
     function panel:_startSingleLoop()
         if self.loopStarted then return end
         self.loopStarted = true
-        LoopAsync(100, function()
-            local needWork = (self.visible and self:IsAlive()) or Values.HasLocks()
-            if needWork and not self.tickBusy then
-                self.tickBusy = true
-                ExecuteInGameThread(function()
-                    local ok, err = pcall(function()
-                        -- 1. 顺序执行所有数值锁（防醉/无视醉度/手牌上限），零并发冲突
-                        Values.TickLocks()
-
-                        -- 2. 菜单可见时处理按钮悬停、点击与状态刷新
-                        if not self.visible or not self:IsAlive() then return end
-                        for _, entry in ipairs(self.buttons) do
-                            if Conn.IsValid(entry.btn) then
-                                local okH, hovered = pcall(function() return entry.btn:IsHovered() end)
-                                local okP, pressed = pcall(function() return entry.btn:IsPressed() end)
-                                if okH and hovered ~= entry.wasHovered then
-                                    entry.wasHovered = hovered
-                                    update_button_visual(entry, hovered)
-                                end
-                                if okP then
-                                    if pressed and not entry.wasPressed then
-                                        entry.wasPressed = true
-                                        if entry.onClick then pcall(entry.onClick) end
-                                    elseif not pressed then
-                                        entry.wasPressed = false
-                                    end
-                                end
-                            end
-                        end
-                        self.tickCount = self.tickCount + 1
-                        if self.onTick and (self.tickCount % 4 == 0) then
-                            pcall(self.onTick)
-                        end
-                    end)
-                    if not ok then
-                        Log.Error("UI:Tick", tostring(err))
+        Values.RegisterTick("UI:" .. self.name, function()
+            if not self.visible or not self:IsAlive() then return end
+            for _, entry in ipairs(self.buttons) do
+                if Conn.IsValid(entry.btn) then
+                    local okH, hovered = pcall(function() return entry.btn:IsHovered() end)
+                    local okP, pressed = pcall(function() return entry.btn:IsPressed() end)
+                    if okH and hovered ~= entry.wasHovered then
+                        entry.wasHovered = hovered
+                        update_button_visual(entry, hovered)
                     end
-                    self.tickBusy = false
-                end)
+                    if okP then
+                        if pressed and not entry.wasPressed then
+                            entry.wasPressed = true
+                            if entry.onClick then pcall(entry.onClick) end
+                        elseif not pressed then
+                            entry.wasPressed = false
+                        end
+                    end
+                end
             end
-            return false
+            self.tickCount = self.tickCount + 1
+            if self.onTick and (self.tickCount % 4 == 0) then
+                pcall(self.onTick)
+            end
         end)
     end
 

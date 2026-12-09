@@ -1,5 +1,5 @@
 local PukeyFramework = {
-    Version   = "0.3.0",
+    Version   = "0.5.0",
     Log       = require("PukeyFramework.core.log"),
     Conn      = require("PukeyFramework.core.conn"),
     Hooks     = require("PukeyFramework.core.hooks"),
