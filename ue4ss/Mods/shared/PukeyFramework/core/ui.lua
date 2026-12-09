@@ -129,6 +129,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
         onTick = nil,
         loopStarted = false,
         tickCount = 0,
+        clickCooldownUntil = 0,
     }
 
     local function reset_refs()
@@ -253,6 +254,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
         local displayText = hotkey and string.format("%s  %s", label, hotkey) or label
         apply_text_style(tb, displayText, 11, UI.Colors.RoseText, self.fontObj)
         pcall(function()
+            btn.IsFocusable = false
             btn:SetBackgroundColor(UI.Colors.Transparent)
             bg:SetPadding({ Left = 14, Top = 8, Right = 14, Bottom = 8 })
             bg:SetHorizontalAlignment(2) -- HAlign_Center
@@ -495,6 +497,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
                         apply_text_style(hTb, btnLabel, 10, UI.Colors.TextLight, self.fontObj)
                         self.headerBtnText = hTb
                         pcall(function()
+                            hBtn.IsFocusable = false
                             hBtn:SetBackgroundColor(UI.Colors.Transparent)
                             hBg:SetPadding({ Left = 10, Top = 4, Right = 10, Bottom = 4 })
                             hBg:SetHorizontalAlignment(2)
@@ -576,6 +579,8 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
         self.loopStarted = true
         Values.RegisterTick("UI:" .. self.name, function()
             if not self.visible or not self:IsAlive() then return end
+            local now = os.clock()
+            local canClick = now >= (self.clickCooldownUntil or 0)
             for _, entry in ipairs(self.buttons) do
                 if Conn.IsValid(entry.btn) then
                     local okH, hovered = pcall(function() return entry.btn:IsHovered() end)
@@ -587,7 +592,11 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
                     if okP then
                         if pressed and not entry.wasPressed then
                             entry.wasPressed = true
-                            if entry.onClick then pcall(entry.onClick) end
+                            if canClick and entry.onClick then
+                                self.clickCooldownUntil = now + 0.25
+                                pcall(entry.onClick)
+                                return -- 若回调触发 Rebuild，立即中止本帧剩余按钮遍历
+                            end
                         elseif not pressed then
                             entry.wasPressed = false
                         end
@@ -616,9 +625,11 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
             end
         else
             self.visible = false
-            if self:IsAlive() then
+            if Conn.IsValid(self.widget) then
                 pcall(function() self.widget:SetVisibility(1) end)
+                pcall(function() self.widget:RemoveFromParent() end)
             end
+            reset_refs()
         end
         return true
     end
@@ -639,7 +650,9 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
     --- 销毁并立即重建当前界面（用于切换页面、实时切换中英文等场景）
     function panel:Rebuild()
         local wasVisible = self.visible
-        if self:IsAlive() and Conn.IsValid(self.widget) then
+        self.clickCooldownUntil = os.clock() + 0.30
+        if Conn.IsValid(self.widget) then
+            pcall(function() self.widget:SetVisibility(1) end)
             pcall(function() self.widget:RemoveFromParent() end)
         end
         reset_refs()
