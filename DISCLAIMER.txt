@@ -1,0 +1,7 @@
+【非官方粉丝衍生作品声明 / Unofficial Fan-made Derivative Work Notice】
+
+1. 本项目（PukeyModKit / PukeyModFramework）为粉丝制作的非官方衍生作品，与 WHO YOU 及 Alliance Arts Inc. 无任何官方关联、赞助或认可关系，亦不代表任何官方内容。
+2. 本分发包主要包含原创 Lua 脚本、文档、模组模板与程序化生成的 UI 边框贴图，不包含《PUKEY GODDESS SHOT TRICK》游戏本体文件。若第三方模组使用了官方素材，仍须明确标注为非官方衍生作品，不得标注为官方内容。
+3. 需拥有正版《PUKEY GODDESS SHOT TRICK》方可使用。
+4. 游戏内的饮酒表现均为虚构作品内容，请勿在现实中模仿；未满 20 岁或所在地区法定饮酒年龄者禁止饮酒。
+5. 禁止将本套件或基于本套件制作的模组用于：冒充或标注为官方内容、商业销售/众筹/投资募资、独立分发 3D 模型数据或纯音频/BGM 提取包、NFT 化或任何违反官方二次创作指南的行为。
