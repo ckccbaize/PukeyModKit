@@ -51,6 +51,9 @@ PukeyModKit/
 * [templates/MyFirstMod/](templates/MyFirstMod/)：新模组标准模板。
 * [skills/pukey-modding/SKILL.md](skills/pukey-modding/SKILL.md)：专为 AI Coding Agent 编写的 Skill，导入后可结合 SDK 自动生成合规稳定的 Lua 模组。
 
+### 5. 基于本套件的独立示例模组
+* **[PukeyCheatMenu](https://github.com/ckccbaize/PukeyCheatMenu)**：独立仓库维护的非官方游戏内原生 UMG 作弊菜单模组（需前置安装本套件）。
+
 ---
 
 ## English Guide
@@ -82,3 +85,6 @@ PukeyModKit/
 | **Iteration** | **`Ctrl + R` hot-reload** without restarting | Re-cook, re-pack, and restart on every edit |
 | **Best For** | Gameplay tweaks, rule hooks, in-game UI, 2D swaps | 3D mesh swaps, level/anim overhauls, bulk audio |
 | **Compatibility** | High (coexists cleanly across different mods) | Conflicting if two paks override the same asset |
+
+### 4. Example Mod Built with PukeyModKit
+* **[PukeyCheatMenu](https://github.com/ckccbaize/PukeyCheatMenu)** — Standalone unofficial in-game native UMG cheat menu mod built on top of `PukeyFramework`.
