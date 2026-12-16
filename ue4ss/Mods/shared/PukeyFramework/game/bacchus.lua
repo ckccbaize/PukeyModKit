@@ -299,9 +299,10 @@ end
 
 -- 缓存原始把戏醉酒要求与手牌上限，支持开关还原
 local saved_trick_alcohol = {}
+local applied_trick_alcohol = {}
 local saved_base_hand_limit = nil
 
---- 无视把戏卡牌醉酒度要求（支持开启/还原）
+--- 无视把戏卡牌醉酒度要求（支持开启/还原；已修改的资产不重复写 TArray，避免在拾取钥匙/异步加载资产时触发内存异常）
 function Bacchus.SetIgnoreTrickAlcohol(enabled)
     local items = Conn.FindAll("BCS_SkillItemDataAsset")
     local count = 0
@@ -309,35 +310,39 @@ function Bacchus.SetIgnoreTrickAlcohol(enabled)
         if Conn.IsValid(item) and not string.find(item:GetFullName(), "Default__", 1, true) then
             local key = item:GetFullName()
             if enabled then
-                if not saved_trick_alcohol[key] then
-                    local origRanks = {}
+                if not applied_trick_alcohol[key] then
+                    if not saved_trick_alcohol[key] then
+                        local origRanks = {}
+                        local rankArr = Values.Get(item, "RankRequiredAlcohol")
+                        if rankArr then
+                            local okN, n = pcall(function() return rankArr:GetArrayNum() end)
+                            if okN and type(n) == "number" and n > 0 and n < 32 then
+                                for i = 1, n do
+                                    local okV, v = pcall(function() return rankArr[i] end)
+                                    origRanks[i] = okV and v or 0
+                                end
+                            end
+                        end
+                        saved_trick_alcohol[key] = {
+                            req = Values.Get(item, "RequiredAlcohol") or 0,
+                            ranks = origRanks,
+                        }
+                    end
+                    Values.Set(item, "RequiredAlcohol", 0)
                     local rankArr = Values.Get(item, "RankRequiredAlcohol")
                     if rankArr then
                         local okN, n = pcall(function() return rankArr:GetArrayNum() end)
-                        if okN and type(n) == "number" then
+                        if okN and type(n) == "number" and n > 0 and n < 32 then
                             for i = 1, n do
-                                local okV, v = pcall(function() return rankArr[i] end)
-                                origRanks[i] = okV and v or 0
+                                pcall(function() rankArr[i] = 0 end)
                             end
                         end
                     end
-                    saved_trick_alcohol[key] = {
-                        req = Values.Get(item, "RequiredAlcohol") or 0,
-                        ranks = origRanks,
-                    }
-                end
-                Values.Set(item, "RequiredAlcohol", 0)
-                local rankArr = Values.Get(item, "RankRequiredAlcohol")
-                if rankArr then
-                    local okN, n = pcall(function() return rankArr:GetArrayNum() end)
-                    if okN and type(n) == "number" then
-                        for i = 1, n do
-                            pcall(function() rankArr[i] = 0 end)
-                        end
-                    end
+                    applied_trick_alcohol[key] = true
                 end
                 count = count + 1
             else
+                applied_trick_alcohol[key] = nil
                 local orig = saved_trick_alcohol[key]
                 if orig then
                     Values.Set(item, "RequiredAlcohol", orig.req)
@@ -351,6 +356,10 @@ function Bacchus.SetIgnoreTrickAlcohol(enabled)
                 end
             end
         end
+    end
+
+    if not enabled then
+        applied_trick_alcohol = {}
     end
 
     -- 同步处理主子系统上的全局把戏限制倍率

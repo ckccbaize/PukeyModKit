@@ -425,6 +425,8 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
 
     function panel:EnsureBuilt()
         if self:IsAlive() then return true end
+        if self._building then return false end
+        self._building = true
         reset_refs()
 
         local world = Conn.GetWorld()
@@ -435,6 +437,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
 
         if not Conn.IsValid(world) or not Conn.IsValid(pc) or not Conn.IsValid(wbl) or not Conn.IsValid(userWidgetCls) then
             Log.Warn("UI", "World/PlayerController/WidgetBlueprintLibrary not ready yet.")
+            self._building = false
             return false
         end
 
@@ -594,9 +597,11 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
         if not ok then
             Log.Error("UI", "Build in-game UMG failed: " .. tostring(err))
             reset_refs()
+            self._building = false
             return false
         end
 
+        self._building = false
         self:_startSingleLoop()
         Log.Info("UI", "Built Gothic native in-game UMG menu: " .. self.name)
         return true
@@ -773,7 +778,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
                 Log.Info("UI", "F1v2 tip=" .. xy(tip) .. " platform=" .. xy(absPos)
                     .. " buttons=" .. tostring(#self.buttons) .. " slate=" .. tostring(Conn.IsValid(sbl)))
             end
-            for _, entry in ipairs(self.buttons) do
+            for _, entry in ipairs(self.buttons or {}) do
                 if Conn.IsValid(entry.btn) then
                     local okH, hovered = pcall(function() return entry.btn:IsHovered() end)
                     local okP, pressed = pcall(function() return entry.btn:IsPressed() end)
@@ -833,9 +838,11 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
                     tostring(hit), tostring(absPos ~= nil), tostring(geoError)))
             end
             self.tickCount = self.tickCount + 1
-            if self.onTick and (self.tickCount % 12 == 0) then
+            if self.onTick then
                 pcall(self.onTick)
             end
+        end, function()
+            return self.visible == true
         end)
     end
 
@@ -987,6 +994,7 @@ function UI.CreateInGamePanel(name, buildCallback, opts)
             pcall(function() self.widget:SetVisibility(0) end)
             enter_ui_input_mode()
         else
+            Log.Info("UI", "Exit UI mode")
             self.visible = false
             if Conn.IsValid(self.widget) then
                 pcall(function() self.widget:SetVisibility(1) end)

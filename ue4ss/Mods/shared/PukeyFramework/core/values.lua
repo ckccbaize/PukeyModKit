@@ -7,22 +7,40 @@ local tick_callbacks = {}
 local scheduler_started = false
 local scheduler_busy = false
 
---- 启动当前 Lua 状态唯一的单线程定时调度器（供 Values.Lock 与 UI 共享，彻底杜绝多 LoopAsync 抢占 Lua 栈）
+--- 检查当前是否有真正到期需要执行的锁或处于激活状态的周期回调
+local function has_due_work()
+    for _, entry in pairs(tick_callbacks) do
+        if entry and (not entry.isActive or entry.isActive()) then
+            return true
+        end
+    end
+    local now = os.clock()
+    for _, st in pairs(active_locks) do
+        if st.enabled and (now - st.lastRun) >= st.intervalSec then
+            return true
+        end
+    end
+    return false
+end
+
+--- 启动当前 Lua 状态唯一的单线程定时调度器
+--- 关键稳定保护：空闲时绝不调用 ExecuteInGameThread，避免在玩家正常交互/拾取钥匙/加载资产时并发抢占 Lua 栈
 function Values.EnsureScheduler()
     if scheduler_started then return end
     scheduler_started = true
 
     LoopAsync(33, function()
-        local needWork = Values.HasLocks() or next(tick_callbacks) ~= nil
-        if needWork and not scheduler_busy then
+        if not scheduler_busy and has_due_work() then
             scheduler_busy = true
             ExecuteInGameThread(function()
                 local ok, err = pcall(function()
                     Values.TickLocks()
-                    for id, fn in pairs(tick_callbacks) do
-                        local cOk, cErr = pcall(fn)
-                        if not cOk then
-                            Log.Error("Scheduler:" .. tostring(id), tostring(cErr))
+                    for id, entry in pairs(tick_callbacks) do
+                        if entry and entry.fn and (not entry.isActive or entry.isActive()) then
+                            local cOk, cErr = pcall(entry.fn)
+                            if not cOk then
+                                Log.Error("Scheduler:" .. tostring(id), tostring(cErr))
+                            end
                         end
                     end
                 end)
@@ -36,9 +54,9 @@ function Values.EnsureScheduler()
     end)
 end
 
---- 注册自定义单线程周期回调（例如 UI 面板轮询）
-function Values.RegisterTick(id, fn)
-    tick_callbacks[id] = fn
+--- 注册自定义单线程周期回调（强烈建议传入 isActive 谓词，空闲时零 ExecuteInGameThread 开销）
+function Values.RegisterTick(id, fn, isActive)
+    tick_callbacks[id] = { fn = fn, isActive = isActive }
     Values.EnsureScheduler()
 end
 
