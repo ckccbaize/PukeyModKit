@@ -122,7 +122,7 @@ ue4ss/Mods/
   "author": "Alice",
   "requires": { "UE4SS": ">=4.0.0", "PukeyFramework": ">=0.3.0" },
   "gameVersion": "1.0.0",
-  "hotkeys": ["F7"],
+  "hotkeys": ["Shift+F7"],
   "unofficial": true,
   "containsOfficialAssets": false
 }
@@ -137,12 +137,13 @@ ue4ss/Mods/
 | 按键 | 占用者 |
 | :-- | :-- |
 | `F1`–`F6` | 预留给常见第三方辅助模组（如作弊菜单），建议新模组避开 |
-| `F8` / `F9` / `F11` | PukeyModFramework（快照 / UHT 头文件 / USMAP） |
+| `F7` | PukeyModManager（安装管理器时） |
+| `Ctrl+Shift+F8` / `Ctrl+Shift+F9` / `Ctrl+Shift+F11` | PukeyModFramework（快照 / UHT 头文件 / USMAP） |
 | `F10`、`~` | UE 控制台（ConsoleEnablerMod） |
 | `Ctrl+R` / `Ctrl+O` | UE4SS 热重载 / 调试 GUI |
 | `Ctrl+H` / `Ctrl+J` / `Ctrl+Num5–9` | UE4SS 内置转储工具 |
 
-推荐新模组使用：`F7`、`F12`、`Ctrl+F1`–`Ctrl+F12`、`Shift+F1`–`Shift+F12`，并在 `mod.json.hotkeys` 中声明。
+推荐新模组使用：`Ctrl+F1`–`Ctrl+F12`、`Shift+F1`–`Shift+F12`，并在 `mod.json.hotkeys` 中声明。`F7` 已用于统一模组管理器；`F11` 会切换游戏全屏/窗口模式，单独按 `F12` 会与 Steam 默认截图快捷键冲突。
 
 ### 2.6 编码硬性规则（违反将导致崩溃）
 

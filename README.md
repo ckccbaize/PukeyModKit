@@ -15,6 +15,7 @@ PukeyModKit/
 ├── ue4ss/Mods/
 │   ├── shared/PukeyFramework/     # 模组核心框架 (连接 / Hook / 数值 / 贴图替换 / 原生 UMG / Bacchus 适配)
 │   ├── PukeyModFramework/         # 框架宿主与声明式立绘配置 (F8/F9/F11 转储快捷键)
+│   ├── PukeyModManager/           # 自适应入口按钮与统一可视化模组开关/功能入口
 ├── sdk/                           # 游戏反射 SDK (CXXHeaderDump, UHTHeaderDump, .usmap)
 ├── docs/                          # 模组制作规范 (MODDING_GUIDE.md) 与 API 手册 (API_REFERENCE.md)
 ├── templates/MyFirstMod/          # 新模组起手模板
@@ -32,7 +33,11 @@ PukeyModKit/
      ```ini
      PukeyModFramework : 1
      ```
-3. **开发调试快捷键**
+3. **统一模组管理（可选组件）**
+   * 运行 `scripts/install_mod_manager.ps1` 安装 `PukeyModManager`，它只复制自己的目录并登记一行 `mods.txt`，不会覆盖共享框架。
+   * 首页与游戏内都会显示「模组管理」入口。入口默认位于首页左下角、游戏内右上角，并会根据当前可见的原生按钮自动选择遮挡最少的边缘位置；游戏内同时标注 F7 快捷键。接入模组可在同一页面显示持久化开关与功能入口。
+   * `scripts/uninstall_mod_manager.ps1` 只移除该组件并保留可恢复备份；其他模组与游戏文件不受影响。
+4. **开发调试快捷键**
    * `Ctrl + R`：热重载 Lua 模组（无需重启游戏）
    * `F8` / `F9` / `F11`：导出运行时对象快照 / UHT 头文件 / `.usmap` 映射
 
@@ -45,13 +50,13 @@ PukeyModKit/
 | **适用场景** | 数值、玩法 Hook、游戏内 UI、运行时立绘/贴图替换 | 3D 模型替换、关卡/动作重制、大量音频打包 |
 | **兼容性** | 依赖类/属性名，多个 Lua 模组易于共存 | 同路径资产覆盖容易相互冲突 |
 
-### 4. SDK、规范文档与 AI Skill
+### 5. SDK、规范文档与 AI Skill
 * [docs/MODDING_GUIDE.md](docs/MODDING_GUIDE.md) & [docs/API_REFERENCE.md](docs/API_REFERENCE.md)：二创合规说明、UE 5.8 防闪退规则与 `PukeyFramework` API 速查。
 * [sdk/](sdk/)：包含 `Bacchus.hpp`、`ChobiScript.hpp` 与 UE 5.8 `.usmap` 映射文件，便于查阅游戏类与字段。
 * [templates/MyFirstMod/](templates/MyFirstMod/)：新模组标准模板。
 * [skills/pukey-modding/SKILL.md](skills/pukey-modding/SKILL.md)：专为 AI Coding Agent 编写的 Skill，导入后可结合 SDK 自动生成合规稳定的 Lua 模组。
 
-### 5. 基于本套件的独立示例模组
+### 6. 基于本套件的独立示例模组
 * **[PukeyCheatMenu](https://github.com/ckccbaize/PukeyCheatMenu)**：独立仓库维护的非官方游戏内原生 UMG 作弊菜单模组（需前置安装本套件）。
 
 ---
@@ -61,6 +66,7 @@ PukeyModKit/
 ### 1. Repository Layout
 * `ue4ss/Mods/shared/PukeyFramework/` — Core Lua framework (object binding, hooks, value locking, runtime PNG loading, native UMG UI, `/Script/Bacchus` game adapter)
 * `ue4ss/Mods/PukeyModFramework/` — Host mod & declarative asset replacement config (`F8`/`F9`/`F11` dumper hotkeys)
+* `ue4ss/Mods/PukeyModManager/` — Adaptive launcher and unified visual mod controls
 * `sdk/` — Game reflection SDK (`CXXHeaderDump/`, `UHTHeaderDump/`, `.usmap`)
 * `docs/` — Modding guidelines (`MODDING_GUIDE.md`) & API reference (`API_REFERENCE.md`)
 * `templates/MyFirstMod/` — Ready-to-use starter template
@@ -75,7 +81,8 @@ PukeyModKit/
      ```ini
      PukeyModFramework : 1
      ```
-3. **Hotkeys**: `Ctrl+R` hot-reload Lua mods, `F8` dump runtime snapshot, `F9` generate UHT headers, `F11` dump `.usmap`.
+3. **Unified Mod Manager (optional)**: run `scripts/install_mod_manager.ps1` to install only `PukeyModManager`. An adaptive **Mod Manager / MODS** launcher is available on the title screen and in game. It defaults to the bottom-left on the title screen and the top-right in game, then moves along the screen edges to minimize overlap with visible native buttons. The in-game launcher also shows the F7 shortcut. `scripts/uninstall_mod_manager.ps1` removes only this component and keeps a reversible backup.
+4. **Hotkeys**: `Ctrl+R` hot-reload Lua mods, `F8` dump runtime snapshot, `F9` generate UHT headers, `F11` dump `.usmap`.
 
 ### 3. UE4SS Lua Mods vs. Blueprint (.pak) Mods
 | Aspect | UE4SS Lua Mods (This Kit) | Traditional Blueprint / Pak Mods |

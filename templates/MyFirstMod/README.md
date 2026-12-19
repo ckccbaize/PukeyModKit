@@ -19,8 +19,8 @@ This mod is an unofficial fan-made derivative work and is not affiliated with or
 
 | 按键 | 功能 |
 | :-- | :-- |
-| F7 | 开关功能 |
-| Shift+F7 | 打开/关闭面板 |
+| Shift+F7 | 开关功能 |
+| Ctrl+F7 | 打开/关闭面板 |
 
 ## 注意
 

@@ -5,3 +5,4 @@ __pycache__/
 *.dmp
 .DS_Store
 Thumbs.db
+ue4ss/Mods/PukeyModManager/runtime/

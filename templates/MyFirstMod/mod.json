@@ -6,7 +6,7 @@
   "description": "Template mod for PukeyModKit.",
   "requires": { "UE4SS": ">=4.0.0", "PukeyFramework": ">=0.3.0" },
   "gameVersion": "1.0.0",
-  "hotkeys": ["F7", "Shift+F7"],
+  "hotkeys": ["Shift+F7", "Ctrl+F7"],
   "consoleCommands": ["myfirstmod_status"],
   "unofficial": true,
   "containsOfficialAssets": false

@@ -1,0 +1,15 @@
+{
+  "name": "PukeyModManager",
+  "version": "1.0.0",
+  "unofficial": true,
+  "game": "PUKEY GODDESS SHOT TRICK (UE 5.8 / /Script/Bacchus)",
+  "requires": "PukeyModFramework >= 0.5.0 (PukeyFramework >= 0.6.1)",
+  "description": "Unified title-screen and in-game visual manager for registered Pukey mods.",
+  "hotkeys": {
+    "F7": "Open or close the unified mod manager",
+    "Escape": "Close the mod manager"
+  },
+  "consoleCommands": {
+    "mod_manager": "Open the unified visual mod manager"
+  }
+}

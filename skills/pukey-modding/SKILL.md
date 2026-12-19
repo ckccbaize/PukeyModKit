@@ -40,7 +40,7 @@ description: >-
   - `mod.json`（含 `unofficial: true`、`hotkeys`）
   - `README.md`（首段含非官方声明）
 - 命名规范：PascalCase（如 `AliceRuleTweaks`），日志 Tag、Hook 名前缀、控制台命令前缀均与 `<ModName>` 绑定。
-- 避开已占用热键：`F1`–`F6`（PukeyCheatMenu）、`F8`/`F9`/`F11`（PukeyModFramework）、`F10`/`~`（UE 控制台）、`Ctrl+R`/`Ctrl+O`/`Ctrl+H`/`Ctrl+J`。建议使用 `F7`、`F12`、`Shift+F1`–`F12`、`Ctrl+F1`–`F12`。
+- 避开已占用热键：`F1`–`F6`（PukeyCheatMenu）、`F7`（PukeyModManager）、`F8`/`F9`/`F11`（PukeyModFramework，需 `Ctrl+Shift`）、`F10`/`~`（UE 控制台）、`Ctrl+R`/`Ctrl+O`/`Ctrl+H`/`Ctrl+J`。建议使用 `Shift+F1`–`F12`、`Ctrl+F1`–`F12`。`F11` 会切换游戏全屏/窗口模式，单独按 `F12` 会触发 Steam 默认截图。
 
 ### Step 2：查阅接口（优先查框架 `PF.Game`，其次查本地头文件）
 - **优先使用 `PukeyFramework` 现成接口**（`local PF = require("PukeyFramework")`）：
@@ -119,10 +119,10 @@ local panel = PF.UI.CreateInGamePanel("MyModPanel", function(p)
     refs = {}
     p:AddText("非官方 · MyMod v1.0", 12, PF.UI.Colors.Gold, 2, 6)
     refs.card = p:AddCardBox()
-    refs.btn  = p:AddButton("触发效果", "[F7]", function() PF.Game.AddCoins(10) end)
+    refs.btn  = p:AddButton("触发效果", "[Shift+F7]", function() PF.Game.AddCoins(10) end)
 end)
 panel:SetOnTick(function()
     if refs.card then refs.card.set("硬币: " .. tostring(PF.Game.GetCoins())) end
 end)
-PF.Gameplay.BindKey(Key.F7, {}, "MyMod_Toggle", function() panel:Toggle() end)
+PF.Gameplay.BindKey(Key.F7, { ModifierKey.SHIFT }, "MyMod_Toggle", function() panel:Toggle() end)
 ```

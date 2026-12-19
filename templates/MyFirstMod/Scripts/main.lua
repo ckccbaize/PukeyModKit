@@ -69,7 +69,7 @@ local panel = PF.UI.CreateInGamePanel(MOD .. "Panel", function(p)
     ui = {}
     p:AddText("非官方 · " .. MOD .. " v" .. VER, 12, PF.UI.Colors.Gold, 2, 6)
     ui.info = p:AddCardBox()
-    ui.btn  = p:AddButton("半上限保护", "[F7]", function() toggle_feature() end)
+    ui.btn  = p:AddButton("半上限保护", "[Shift+F7]", function() toggle_feature() end)
     if ui.btn then ui.btn.setActive(state.enabled) end
 end)
 
@@ -79,13 +79,13 @@ panel:SetOnTick(function()
 end)
 
 -- ---------------------------------------------------------------------
--- 5. 热键与命令：避开 F1-F6 / F8 / F9 / F10 / F11
+-- 5. 热键与命令：避开 F1-F7 / F8 / F9 / F10 / F11
 -- ---------------------------------------------------------------------
-PF.Gameplay.BindKey(Key.F7, {}, MOD .. "_Toggle", function()
+PF.Gameplay.BindKey(Key.F7, { ModifierKey.SHIFT }, MOD .. "_Toggle", function()
     toggle_feature()
 end)
 
-PF.Gameplay.BindKey(Key.F7, { ModifierKey.SHIFT }, MOD .. "_Panel", function()
+PF.Gameplay.BindKey(Key.F7, { ModifierKey.CONTROL }, MOD .. "_Panel", function()
     panel:Toggle()
 end)
 
@@ -95,4 +95,4 @@ PF.Gameplay.RegisterCommand("myfirstmod_status", "Print MyFirstMod status", func
     PF.Log.Info(TAG, msg)
 end)
 
-PF.Log.Info(TAG, "ready. F7 = toggle, Shift+F7 = panel")
+PF.Log.Info(TAG, "ready. Shift+F7 = toggle, Ctrl+F7 = panel")
